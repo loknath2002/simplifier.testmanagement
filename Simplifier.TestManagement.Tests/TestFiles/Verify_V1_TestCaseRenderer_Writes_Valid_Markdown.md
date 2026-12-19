@@ -63,4 +63,6 @@
 
 > Program Used: Super Simple Test Management (SSTM)
 >
+> Download SSTM: [Releases](https://github.com/loknath2002/simplifier.testmanagement/releases)
+>
 > SchemaVersion: SSTM1

@@ -45,7 +45,7 @@ public class TestCaseRendererFactoryTest
     public void Create_FromTarget_Throws_If_SSTM1_Not_In_Last_Line()
     {
         var factory = new TestCaseRendererFactory();
-        var content = "> SchemaVersion: SSTM1\nSomething else";
+        var content = "> SchemaVersion: SSTM1\n> Download SSTM: [Releases](https://github.com/loknath2002/simplifier.testmanagement/releases)";
         var target = new TestCaseTarget(content, "test.md");
         
         Assert.Throws<NotSupportedException>(() => factory.Create(target));

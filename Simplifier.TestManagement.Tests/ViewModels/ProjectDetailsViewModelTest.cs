@@ -46,6 +46,34 @@ public class ProjectDetailsViewModelTest
     }
 
     [Test]
+    public void SortedTests_ShouldBeSortedByIdWithoutChangingSourceOrder_AndResortWhenIdChanges()
+    {
+        var mockStorageService = new Mock<IStorageService>();
+        var project = TestProjectModel.FromFullPath("/home/user/TestPath");
+        var laterTest = new TestCaseModel(project, new TestCaseMetadataModel()) { Id = 20, Name = "Later" };
+        var earlierTest = new TestCaseModel(project, new TestCaseMetadataModel()) { Id = 3, Name = "Earlier" };
+        mockStorageService.Setup(service => service.Load(project.ProjectPath))
+            .Returns(new[] { laterTest, earlierTest });
+
+        var viewModel = new ProjectDetailsViewModel(
+            new Mock<IToastMessenger>().Object,
+            mockStorageService.Object,
+            new Mock<ITestCaseRendererFactory>().Object,
+            new SharedContext(),
+            new Mock<IPlatformServices>().Object);
+
+        viewModel.LoadTests(project);
+
+        Assert.That(viewModel.Tests, Is.EqualTo(new[] { laterTest, earlierTest }));
+        Assert.That(viewModel.SortedTests, Is.EqualTo(new[] { earlierTest, laterTest }));
+
+        laterTest.Id = 1;
+
+        Assert.That(viewModel.SortedTests, Is.EqualTo(new[] { laterTest, earlierTest }));
+        Assert.That(viewModel.Tests, Is.EqualTo(new[] { laterTest, earlierTest }));
+    }
+
+    [Test]
     public void LoadTests_ShouldReportInaccessibleProjectFolder()
     {
         var mockStorageService = new Mock<IStorageService>();

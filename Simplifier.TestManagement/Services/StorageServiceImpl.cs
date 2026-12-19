@@ -5,6 +5,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using Simplifier.TestManagement.Models;
+using Simplifier.Serilog;
 
 namespace Simplifier.TestManagement.Services;
 
@@ -12,6 +13,7 @@ public class StorageServiceImpl : IStorageService
 {
     private readonly ITestCaseRendererFactory theRendererFactory;
     private readonly IToastMessenger myToastMessenger;
+    private readonly LoggerDetail myLogger = new LoggerDetail(typeof(StorageServiceImpl));
 
     public StorageServiceImpl(ITestCaseRendererFactory theRendererFactory, IToastMessenger theToastMessenger)
     {
@@ -65,11 +67,15 @@ public class StorageServiceImpl : IStorageService
         }
         catch (Exception anException) when (anException is IOException or UnauthorizedAccessException or System.Security.SecurityException)
         {
+            using var aTrace = new LogScope(myLogger, "TryReadTestCase");
+            aTrace.Error(anException, $"Could not read test case file '{theFile}'.");
             myToastMessenger.Warning("Test Case Skipped", $"Could not read '{Path.GetFileName(theFile)}'. Check that the file is accessible.");
             return null;
         }
         catch (Exception anException) when (anException is TestCaseReadException or NotSupportedException or ArgumentException or IndexOutOfRangeException)
         {
+            using var aTrace = new LogScope(myLogger, "TryReadTestCase");
+            aTrace.Error(anException, $"Could not parse test case file '{theFile}'.");
             myToastMessenger.Warning("Test Case Skipped", $"'{Path.GetFileName(theFile)}' is corrupt or uses an unsupported format.");
             return null;
         }

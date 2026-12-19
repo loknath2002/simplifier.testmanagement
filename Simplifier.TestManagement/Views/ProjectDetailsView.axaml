@@ -25,9 +25,6 @@
                     <TextBlock Text="{Binding CurrentProject.DirectoryPath}" Classes="Small" Foreground="Gray" />
                 </StackPanel>
             </StackPanel>
-            <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="10">
-                <Button Classes="Rounded" Content="?" FontWeight="Bold"/>
-            </StackPanel>
             </Grid>
             <TabControl>
         <TabItem Header="Organize">
@@ -38,7 +35,7 @@
                         <RowDefinition Height="*" />
                         <RowDefinition Height="Auto" />
                     </Grid.RowDefinitions>
-                    <ListBox ItemsSource="{Binding Tests}" SelectedItem="{Binding SelectedTestCase}">
+                    <ListBox ItemsSource="{Binding SortedTests}" SelectedItem="{Binding SelectedTestCase}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="models:TestCaseModel">
                                 <StackPanel>
@@ -96,11 +93,12 @@
                                       ItemsSource="{Binding TestCaseStatuses}"
                                       SelectedItem="{Binding SelectedTestCase.MetaData.Status}"
                                       HorizontalAlignment="Stretch" />
-                            <TextBox Grid.Row="3" Grid.Column="0" PlaceholderText="Tags"
+                            <TextBox Grid.Row="2" Grid.Column="1" PlaceholderText="Tags"
                                      Text="{Binding SelectedTestCase.MetaData.TagsString, Mode=TwoWay}" Margin="5" />
 
-                            <TextBox Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" PlaceholderText="Description"
-                                     Text="{Binding SelectedTestCase.Description}" Margin="5" AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap" />
+                            <TextBox Grid.Row="3" Grid.RowSpan="2" Grid.Column="0" Grid.ColumnSpan="2" PlaceholderText="Description"
+                                     Text="{Binding SelectedTestCase.Description}" Margin="5" AcceptsReturn="True" AcceptsTab="True"
+                                     TextWrapping="Wrap" VerticalContentAlignment="Top" />
                         </Grid>
                         <Grid Grid.Row="1" RowDefinitions="*, Auto">
                             <TabControl Grid.Row="0" Margin="10" SelectedIndex="{Binding SelectedTabIndex}">
@@ -218,7 +216,7 @@
         <TabItem Header="Run Test/s">
             <Grid ColumnDefinitions="20*, 4, 80*">
                 <Grid Grid.Column="0">
-                    <ListBox ItemsSource="{Binding Tests}" SelectedItem="{Binding SelectedRunTestCase}">
+                    <ListBox ItemsSource="{Binding SortedTests}" SelectedItem="{Binding SelectedRunTestCase}">
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="models:TestCaseModel">
                                 <StackPanel>

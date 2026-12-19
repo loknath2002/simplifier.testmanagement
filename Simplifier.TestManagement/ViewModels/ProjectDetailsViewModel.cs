@@ -8,7 +8,9 @@ using CommunityToolkit.Mvvm.Input;
 using CommunityToolkit.Mvvm.ComponentModel;
 using System.Linq;
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System;
 using System.IO;
 using System.Threading.Tasks;
@@ -26,6 +28,7 @@ public partial class ProjectDetailsViewModel : ViewModelBase
     private readonly ITestCaseRendererFactory myRendererFactory;
     private readonly ISharedContext mySharedContext;
     private readonly IStorageService myStorageService;
+    private readonly HashSet<TestCaseModel> myObservedTestCases = [];
 
     [ObservableProperty]
     private ObservableCollection<TestStepResultModel> _ActiveRunSteps = new ObservableCollection<TestStepResultModel>();
@@ -57,6 +60,7 @@ public partial class ProjectDetailsViewModel : ViewModelBase
         myRendererFactory = rendererFactory;
         mySharedContext = sharedContext;
         myPlatformServices = platformServices;
+        Tests.CollectionChanged += OnTestsCollectionChanged;
     }
 
 #endregion
@@ -68,10 +72,91 @@ public partial class ProjectDetailsViewModel : ViewModelBase
 
     public ObservableCollection<TestCaseModel> Tests { get; } = new ObservableCollection<TestCaseModel>();
 
+    public ObservableCollection<TestCaseModel> SortedTests { get; } = new ObservableCollection<TestCaseModel>();
+
     public IEnumerable<TestStepStatus> TestStepStatuses => Enum.GetValues<TestStepStatus>();
 
     #endregion
 #region Members
+
+    private void OnTestsCollectionChanged(object? theSender, NotifyCollectionChangedEventArgs theEventArgs)
+    {
+        if (theEventArgs.Action == NotifyCollectionChangedAction.Reset)
+        {
+            foreach (TestCaseModel aTestCase in myObservedTestCases)
+            {
+                aTestCase.PropertyChanged -= OnTestCasePropertyChanged;
+            }
+
+            myObservedTestCases.Clear();
+        }
+        else
+        {
+            if (theEventArgs.OldItems != null)
+            {
+                foreach (TestCaseModel aTestCase in theEventArgs.OldItems)
+                {
+                    aTestCase.PropertyChanged -= OnTestCasePropertyChanged;
+                    myObservedTestCases.Remove(aTestCase);
+                }
+            }
+
+            if (theEventArgs.NewItems != null)
+            {
+                foreach (TestCaseModel aTestCase in theEventArgs.NewItems)
+                {
+                    if (myObservedTestCases.Add(aTestCase))
+                    {
+                        aTestCase.PropertyChanged += OnTestCasePropertyChanged;
+                    }
+                }
+            }
+        }
+
+        SynchronizeSortedTests();
+    }
+
+    private void OnTestCasePropertyChanged(object? theSender, PropertyChangedEventArgs theEventArgs)
+    {
+        if (theEventArgs.PropertyName is nameof(TestCaseModel.Id) or nameof(TestCaseModel.Name))
+        {
+            SynchronizeSortedTests();
+        }
+    }
+
+    private void SynchronizeSortedTests()
+    {
+        List<TestCaseModel> aSortedTests = Tests
+            .OrderBy(aTestCase => aTestCase.Id)
+            .ThenBy(aTestCase => aTestCase.Name, StringComparer.CurrentCultureIgnoreCase)
+            .ToList();
+
+        for (int i = SortedTests.Count - 1; i >= 0; i--)
+        {
+            if (!aSortedTests.Contains(SortedTests[i]))
+            {
+                SortedTests.RemoveAt(i);
+            }
+        }
+
+        for (int i = 0; i < aSortedTests.Count; i++)
+        {
+            if (i < SortedTests.Count && ReferenceEquals(SortedTests[i], aSortedTests[i]))
+            {
+                continue;
+            }
+
+            int aCurrentIndex = SortedTests.IndexOf(aSortedTests[i]);
+            if (aCurrentIndex >= 0)
+            {
+                SortedTests.Move(aCurrentIndex, i);
+            }
+            else
+            {
+                SortedTests.Insert(i, aSortedTests[i]);
+            }
+        }
+    }
 
     public bool LoadTests(TestProjectModel project)
     {
