@@ -11,10 +11,12 @@ namespace Simplifier.TestManagement.Services;
 public class StorageServiceImpl : IStorageService
 {
     private readonly ITestCaseRendererFactory theRendererFactory;
+    private readonly IToastMessenger myToastMessenger;
 
-    public StorageServiceImpl(ITestCaseRendererFactory theRendererFactory)
+    public StorageServiceImpl(ITestCaseRendererFactory theRendererFactory, IToastMessenger theToastMessenger)
     {
         this.theRendererFactory = theRendererFactory;
+        myToastMessenger = theToastMessenger;
     }
 
     public bool Save(TestCaseModel theOriginalPath, TestCaseModel theNewPath, string theContent)
@@ -44,10 +46,32 @@ public class StorageServiceImpl : IStorageService
         var aFiles = Directory.GetFiles(theProjectDirectory, "*.md");
         foreach (var aFile in aFiles)
         {
-            string aContent = File.ReadAllText(aFile);
-            var aTarget = new TestCaseTarget(aContent, aFile);
+            TestCaseModel? aModel = TryReadTestCase(aFile);
+            if (aModel != null)
+            {
+                yield return aModel;
+            }
+        }
+    }
+
+    private TestCaseModel? TryReadTestCase(string theFile)
+    {
+        try
+        {
+            string aContent = File.ReadAllText(theFile);
+            var aTarget = new TestCaseTarget(aContent, theFile);
             var aRenderer = theRendererFactory.Create(aTarget);
-            yield return aRenderer.Read(aTarget);
+            return aRenderer.Read(aTarget);
+        }
+        catch (Exception anException) when (anException is IOException or UnauthorizedAccessException or System.Security.SecurityException)
+        {
+            myToastMessenger.Warning("Test Case Skipped", $"Could not read '{Path.GetFileName(theFile)}'. Check that the file is accessible.");
+            return null;
+        }
+        catch (Exception anException) when (anException is TestCaseReadException or NotSupportedException or ArgumentException or IndexOutOfRangeException)
+        {
+            myToastMessenger.Warning("Test Case Skipped", $"'{Path.GetFileName(theFile)}' is corrupt or uses an unsupported format.");
+            return null;
         }
     }
 

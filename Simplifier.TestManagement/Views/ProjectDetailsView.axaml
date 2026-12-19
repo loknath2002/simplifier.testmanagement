@@ -14,20 +14,22 @@
         <converters:DateOnlyToDateTimeOffsetConverter x:Key="DateOnlyToDateTimeOffsetConverter" />
         <converters:CountToBooleanConverter x:Key="CountToBooleanConverter" />
     </UserControl.Resources>
-    <DockPanel>
-        <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto, *, Auto" Margin="10">
+    <Grid ClipToBounds="True">
+        <Image Source="/Assets/back.png" Stretch="UniformToFill" IsHitTestVisible="False" />
+        <DockPanel>
+            <Grid DockPanel.Dock="Top" ColumnDefinitions="Auto, *, Auto" Margin="10">
             <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center">
-                <Border Width="30" Height="30" Background="Gray" CornerRadius="5" />
+                <Image Source="/Assets/folder.png" Width="30" Height="30" Stretch="Uniform" />
                 <StackPanel Margin="10,0" VerticalAlignment="Center">
-                    <TextBlock Text="{Binding CurrentProject.Name}" FontWeight="Bold" FontSize="16" />
-                    <TextBlock Text="{Binding CurrentProject.DirectoryPath}" FontSize="12" Foreground="Gray" />
+                    <TextBlock Text="{Binding CurrentProject.Name}" FontWeight="Bold" Classes="Body" />
+                    <TextBlock Text="{Binding CurrentProject.DirectoryPath}" Classes="Small" Foreground="Gray" />
                 </StackPanel>
             </StackPanel>
             <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center" Spacing="10">
                 <Button Classes="Rounded" Content="?" FontWeight="Bold"/>
             </StackPanel>
-        </Grid>
-        <TabControl>
+            </Grid>
+            <TabControl>
         <TabItem Header="Organize">
             <Grid
                 ColumnDefinitions="20*, 4, 80*">
@@ -40,7 +42,7 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="models:TestCaseModel">
                                 <StackPanel>
-                                    <TextBlock Text="{Binding Id, StringFormat='TC-{0}'}" FontSize="10" />
+                                    <TextBlock Text="{Binding Id, StringFormat='TC-{0}'}" Classes="Small" />
                                     <TextBlock Text="{Binding Name}" FontWeight="Bold" />
                                 </StackPanel>
                             </DataTemplate>
@@ -59,7 +61,7 @@
                         <suki:GlassCard>
                             <StackPanel Spacing="10" Margin="20">
                                 <TextBlock Text="No Test Case Selected"
-                                           FontSize="20"
+                                           Classes="Medium"
                                            FontWeight="Bold"
                                            HorizontalAlignment="Center" />
                                 <TextBlock
@@ -95,7 +97,7 @@
                                       SelectedItem="{Binding SelectedTestCase.MetaData.Status}"
                                       HorizontalAlignment="Stretch" />
                             <TextBox Grid.Row="3" Grid.Column="0" PlaceholderText="Tags"
-                                     Text="{Binding SelectedTestCase.MetaData.TagsString}" Margin="5" />
+                                     Text="{Binding SelectedTestCase.MetaData.TagsString, Mode=TwoWay}" Margin="5" />
 
                             <TextBox Grid.Row="4" Grid.Column="0" Grid.ColumnSpan="2" PlaceholderText="Description"
                                      Text="{Binding SelectedTestCase.Description}" Margin="5" AcceptsReturn="True" AcceptsTab="True" TextWrapping="Wrap" />
@@ -122,7 +124,7 @@
                                             <suki:GlassCard>
                                                 <StackPanel Spacing="10" Margin="20">
                                                     <TextBlock Text="No Steps Added"
-                                                               FontSize="20"
+                                                               Classes="Medium"
                                                                FontWeight="Bold"
                                                                HorizontalAlignment="Center" />
                                                     <TextBlock Text="Use the Add Step button below to add your first step."
@@ -165,7 +167,7 @@
                                             <suki:GlassCard>
                                                 <StackPanel Spacing="10" Margin="20">
                                                     <TextBlock Text="No Runs"
-                                                               FontSize="20"
+                                                               Classes="Medium"
                                                                FontWeight="Bold"
                                                                HorizontalAlignment="Center" />
                                                     <TextBlock Text="There are no Runs, switch to Run tab to start a new run."
@@ -220,7 +222,7 @@
                         <ListBox.ItemTemplate>
                             <DataTemplate x:DataType="models:TestCaseModel">
                                 <StackPanel>
-                                    <TextBlock Text="{Binding Id, StringFormat='TC-{0}'}" FontSize="10" />
+                                    <TextBlock Text="{Binding Id, StringFormat='TC-{0}'}" Classes="Small" />
                                     <TextBlock Text="{Binding Name}" FontWeight="Bold" />
                                 </StackPanel>
                             </DataTemplate>
@@ -237,7 +239,7 @@
                         <suki:GlassCard>
                             <StackPanel Spacing="10" Margin="20">
                                 <TextBlock Text="No Test Case Selected"
-                                           FontSize="20"
+                                           Classes="Medium"
                                            FontWeight="Bold"
                                            HorizontalAlignment="Center" />
                                 <TextBlock Text="Please select a test case from the list on the left to start a run."
@@ -263,7 +265,7 @@
                             <suki:GlassCard>
                                 <StackPanel Spacing="10" Margin="20">
                                     <TextBlock Text="No Steps Found"
-                                               FontSize="20"
+                                               Classes="Medium"
                                                FontWeight="Bold"
                                                HorizontalAlignment="Center" />
                                     <TextBlock Text="The selected test case has no steps. Go to the Organize tab to add steps before running."
@@ -308,6 +310,7 @@
                 </Grid>
             </Grid>
         </TabItem>
-    </TabControl>
+        </TabControl>
     </DockPanel>
+    </Grid>
 </UserControl>

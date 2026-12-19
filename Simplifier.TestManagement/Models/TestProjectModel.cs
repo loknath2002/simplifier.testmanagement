@@ -25,8 +25,20 @@ public partial class TestProjectModel : ObservableValidator
 
     public static TestProjectModel FromFullPath(string theDirectoryAndProjectPath)
     {
-        var cleanedPath = theDirectoryAndProjectPath.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
-        return new TestProjectModel(Path.GetDirectoryName(cleanedPath), Path.GetFileName(cleanedPath));
+        if (string.IsNullOrWhiteSpace(theDirectoryAndProjectPath))
+        {
+            throw new ArgumentException("A project directory path is required.", nameof(theDirectoryAndProjectPath));
+        }
+
+        string aCleanedPath = Path.TrimEndingDirectorySeparator(theDirectoryAndProjectPath);
+        string? aDirectoryPath = Path.GetDirectoryName(aCleanedPath);
+        string aProjectName = Path.GetFileName(aCleanedPath);
+        if (string.IsNullOrWhiteSpace(aProjectName))
+        {
+            throw new ArgumentException("Select a project folder, not a filesystem root.", nameof(theDirectoryAndProjectPath));
+        }
+
+        return new TestProjectModel(aDirectoryPath ?? string.Empty, aProjectName);
     }
     
     [Required(ErrorMessage = "Project path is required")]

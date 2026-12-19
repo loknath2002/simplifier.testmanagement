@@ -22,5 +22,21 @@ public partial class TestCaseMetadataModel : ObservableValidator
     [ObservableProperty]
     private ObservableCollection<string> _Tags = [];
 
-    public string TagsString => string.Join(", ", Tags);
+    public string TagsString
+    {
+        get => string.Join(", ", Tags);
+        set
+        {
+            Tags.Clear();
+            if (string.IsNullOrEmpty(value))
+            {
+                return;
+            }
+
+            foreach (string aTag in value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+            {
+                Tags.Add(aTag);
+            }
+        }
+    }
 }

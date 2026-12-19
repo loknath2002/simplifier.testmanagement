@@ -59,13 +59,18 @@ public partial class ProjectCreationWizardViewModel : ViewModelBase
 
         if (!myplatformServices.CreateDirectory(Project.ProjectPath))
         {
-            myToastManager.Error("Creation Failed", "A project with the same name already exists.");
+            string aMessage = Directory.Exists(Project.ProjectPath)
+                ? "A project with the same name already exists."
+                : "Could not create the project folder. Check the path and permissions.";
+            myToastManager.Error("Creation Failed", aMessage);
             return;
         }
 
-        myToastManager.Success("Project Created", "Project created successfully.");
-        WelcomeToSSTMViewModel.AddAndSaveRecentProject(Project.ProjectPath);
-        myProjectDetailsViewModel.LoadTests(Project);
-        myNavigation.Navigate(this, myProjectDetailsViewModel);
+        if (myProjectDetailsViewModel.LoadTests(Project))
+        {
+            WelcomeToSSTMViewModel.AddAndSaveRecentProject(Project.ProjectPath);
+            myNavigation.Navigate(this, myProjectDetailsViewModel);
+            myToastManager.Success("Project Created", "Project created successfully.");
+        }
     }
 }

@@ -14,11 +14,48 @@ using SukiUI.Toasts;
 
 namespace Simplifier.TestManagement;
 
+using System;
+using System.Threading.Tasks;
+
+using Avalonia.Threading;
+
+using Simplifier.Serilog;
+
 public partial class App : Application
 {
+    private static readonly LoggerDetail myLogger = new LoggerDetail(typeof(App));
+    
     public override void Initialize()
     {
+        HookGlobalExceptionHandlers();
         AvaloniaXamlLoader.Load(this);
+    }
+
+    private static void HookGlobalExceptionHandlers()
+    {
+        AppDomain.CurrentDomain.UnhandledException += (s, e) =>
+            {
+                using var aLogger = new LogScope(myLogger, "UnhandledException");
+                aLogger.Fatal(e.ExceptionObject as Exception, "Unhandled Exception Caught");
+            };
+
+        TaskScheduler.UnobservedTaskException += (s, e) =>
+            {
+#if RELEASE
+                e.SetObserved();
+#endif
+                using var aLogger = new LogScope(myLogger, "UnobservedTaskException");
+                aLogger.Fatal(e.Exception, "Task Exception Caught");
+            };
+
+        Dispatcher.UIThread.UnhandledException += (s, e) => 
+            {
+#if RELEASE
+                e.Handled = true;
+#endif
+                using var aLogger = new LogScope(myLogger, "UIUnhandledException");
+                aLogger.Fatal(e.Exception, "UI Thread Exception Caught");
+            };
     }
 
     public override void OnFrameworkInitializationCompleted()

@@ -11,5 +11,20 @@
   
     <Application.Styles>
         <sukiUi:SukiTheme ThemeColor="Blue"  />
+        <Style Selector="TextBlock.Small">
+            <Setter Property="FontSize" Value="14" />
+        </Style>
+        <Style Selector="TextBlock.Body">
+            <Setter Property="FontSize" Value="16" />
+        </Style>
+        <Style Selector="TextBlock.Medium">
+            <Setter Property="FontSize" Value="20" />
+        </Style>
+        <Style Selector="TextBlock.Large">
+            <Setter Property="FontSize" Value="24" />
+        </Style>
+        <Style Selector="TextBlock.XLarge">
+            <Setter Property="FontSize" Value="32" />
+        </Style>
     </Application.Styles>
 </Application>

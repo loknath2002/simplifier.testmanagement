@@ -1,4 +1,6 @@
-﻿using System.Collections.Generic;
+﻿using System;
+using System.Collections.Generic;
+using System.IO;
 using System.Threading.Tasks;
 using Moq;
 using NUnit.Framework;
@@ -44,6 +46,29 @@ public class ProjectDetailsViewModelTest
     }
 
     [Test]
+    public void LoadTests_ShouldReportInaccessibleProjectFolder()
+    {
+        var mockStorageService = new Mock<IStorageService>();
+        var mockToastMessenger = new Mock<IToastMessenger>();
+        var viewModel = new ProjectDetailsViewModel(
+            mockToastMessenger.Object,
+            mockStorageService.Object,
+            new Mock<ITestCaseRendererFactory>().Object,
+            new SharedContext(),
+            new Mock<IPlatformServices>().Object);
+        var project = TestProjectModel.FromFullPath("/home/user/TestPath");
+        mockStorageService.Setup(service => service.Load(project.ProjectPath))
+            .Throws(new UnauthorizedAccessException());
+
+        bool aResult = viewModel.LoadTests(project);
+
+        Assert.That(aResult, Is.False);
+        mockToastMessenger.Verify(
+            messenger => messenger.Error("Project Load Failed", It.IsAny<string>()),
+            Times.Once);
+    }
+
+    [Test]
     public void CreateNewTestCase_ShouldAddNewTestCaseToList()
     {
         // Arrange
@@ -80,7 +105,9 @@ public class ProjectDetailsViewModelTest
         mockPlatformServices.Setup(s => s.ShowYesNoDialog(It.IsAny<string>(), It.IsAny<string>(), It.IsAny<NotificationType>()))
             .ReturnsAsync(true);
             
-        var viewModel = new ProjectDetailsViewModel(mockToastMessenger.Object, mockStorageService.Object, mockRendererFactory.Object, new SharedContext(), mockPlatformServices.Object);
+        var sharedContext = new SharedContext();
+        sharedContext.OriginalTestCases.Add(testCase.UniqueId, testCase);
+        var viewModel = new ProjectDetailsViewModel(mockToastMessenger.Object, mockStorageService.Object, mockRendererFactory.Object, sharedContext, mockPlatformServices.Object);
         viewModel.LoadTests(project);
         
         viewModel.Tests.Add(testCase);
@@ -91,6 +118,8 @@ public class ProjectDetailsViewModelTest
         
         // Assert
         Assert.That(viewModel.Tests.Count, Is.EqualTo(0));
+        Assert.That(sharedContext.OriginalTestCases, Does.Not.ContainKey(testCase.UniqueId));
+        Assert.That(viewModel.SelectedTestCase, Is.Null);
         mockStorageService.Verify(s => s.Delete(It.IsAny<string>()), Times.Once);
         mockToastMessenger.Verify(m => m.Success(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
     }
@@ -111,6 +140,7 @@ public class ProjectDetailsViewModelTest
         var mockRenderer = new Mock<ITestCaseRenderer>();
         mockRenderer.Setup(r => r.Write(It.IsAny<TestCaseModel>())).Returns(new TestCaseTarget("content", "filename"));
         mockRendererFactory.Setup(f => f.Create(It.IsAny<TestCaseModel>())).Returns(mockRenderer.Object);
+        mockStorageService.Setup(s => s.Save(It.IsAny<TestCaseModel>(), It.IsAny<TestCaseModel>(), It.IsAny<string>())).Returns(true);
         
         var sharedContext = new SharedContext();
         sharedContext.OriginalTestCases[testCase.UniqueId] = testCase.DeepCopy();
@@ -128,6 +158,47 @@ public class ProjectDetailsViewModelTest
         // Assert
         Assert.That(testCase.Validate(), Is.True, "TestCase should be valid before saving");
         mockToastMessenger.Verify(m => m.Success(It.IsAny<string>(), It.IsAny<string>()), Times.Once);
+    }
+
+    [Test]
+    public void SaveTestCase_ShouldShowErrorWhenStorageThrows()
+    {
+        TestModelDuplicateHandler.SharedContext = null;
+        var mockStorageService = new Mock<IStorageService>();
+        var mockRendererFactory = new Mock<ITestCaseRendererFactory>();
+        var mockToastMessenger = new Mock<IToastMessenger>();
+        var project = TestProjectModel.FromFullPath("/home/user/TestPath");
+        var testCase = new TestCaseModel(project, new TestCaseMetadataModel()) { Id = 1, Name = "Test1" };
+        var mockRenderer = new Mock<ITestCaseRenderer>();
+        mockRenderer.Setup(renderer => renderer.Write(It.IsAny<TestCaseModel>()))
+            .Returns(new TestCaseTarget("content", "filename"));
+        mockRendererFactory.Setup(factory => factory.Create(It.IsAny<TestCaseModel>()))
+            .Returns(mockRenderer.Object);
+        mockStorageService.Setup(service => service.Load(It.IsAny<string>()))
+            .Returns(new List<TestCaseModel> { testCase });
+        mockStorageService.Setup(service => service.Save(
+                It.IsAny<TestCaseModel>(),
+                It.IsAny<TestCaseModel>(),
+                It.IsAny<string>()))
+            .Throws(new IOException());
+
+        var viewModel = new ProjectDetailsViewModel(
+            mockToastMessenger.Object,
+            mockStorageService.Object,
+            mockRendererFactory.Object,
+            new SharedContext(),
+            new Mock<IPlatformServices>().Object);
+        viewModel.LoadTests(project);
+        viewModel.SelectedTestCase = testCase;
+
+        viewModel.SaveTestCaseCommand.Execute(null);
+
+        mockToastMessenger.Verify(
+            messenger => messenger.Error("Save Failed", It.IsAny<string>()),
+            Times.Once);
+        mockToastMessenger.Verify(
+            messenger => messenger.Success(It.IsAny<string>(), It.IsAny<string>()),
+            Times.Never);
     }
 
     [Test]
@@ -200,6 +271,7 @@ public class ProjectDetailsViewModelTest
         var mockRenderer = new Mock<ITestCaseRenderer>();
         mockRenderer.Setup(r => r.Write(It.IsAny<TestCaseModel>())).Returns(new TestCaseTarget("content", "filename"));
         mockRendererFactory.Setup(f => f.Create(It.IsAny<TestCaseModel>())).Returns(mockRenderer.Object);
+        mockStorageService.Setup(s => s.Save(It.IsAny<TestCaseModel>(), It.IsAny<TestCaseModel>(), It.IsAny<string>())).Returns(true);
         
         // Act
         viewModel.SaveRunCommand.Execute(null);

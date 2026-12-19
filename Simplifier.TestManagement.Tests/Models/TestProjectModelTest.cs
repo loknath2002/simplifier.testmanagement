@@ -50,4 +50,14 @@ public class TestProjectModelTest
         Assert.That(model.Name, Is.EqualTo("MyProject"));
         Assert.That(model.DirectoryPath, Is.EqualTo("Projects"));
     }
+
+    [Test]
+    public void FromFullPath_WithFilesystemRoot_ThrowsArgumentException()
+    {
+        string aRootPath = Path.GetPathRoot(Path.GetTempPath())!;
+
+        Assert.That(
+            () => TestProjectModel.FromFullPath(aRootPath),
+            Throws.ArgumentException);
+    }
 }

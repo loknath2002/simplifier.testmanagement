@@ -96,8 +96,7 @@ public class MarkdownReadAndWriteImplV1Test
                           * Password:something
                           """;
         aModel.MetaData.Date = new DateOnly(2020, 01, 01);
-        aModel.MetaData.Tags.Add("Tag1");
-        aModel.MetaData.Tags.Add("Tag2");
+        aModel.MetaData.TagsString = "Tag1, Tag2";
         aModel.Steps.Add(new TestStepModel(){ Number = 1, Procedure = "Navigate to the application login screen.", ExpectedResult = "Login form is displayed with Username and Password fields."});
         aModel.Steps.Add(new TestStepModel(){ Number = 2, Procedure = "Navigate to the application login screen.", ExpectedResult = "Login form is displayed with Username and Password fields."});
         aModel.Steps.Add(new TestStepModel(){ Number = 3, Procedure = "Enter valid `username` and `password` from Test Data.", ExpectedResult = "Characters are masked in the password field. Login button becomes active."});

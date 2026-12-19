@@ -3,6 +3,7 @@
 // */
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System;
 using System.IO;
 using System.Threading.Tasks;
 using CommunityToolkit.Mvvm.ComponentModel;
@@ -60,16 +61,31 @@ public partial class WelcomeToSSTMViewModel : ViewModelBase
             return;
         }
 
-        AddAndSaveRecentProject(theExistingPath);
-        myToastManager.Success("Project Opened", "Project opened successfully.");
-        NavigateToProject(TestProjectModel.FromFullPath(theExistingPath));
+        TestProjectModel aProject;
+        try
+        {
+            aProject = TestProjectModel.FromFullPath(theExistingPath);
+        }
+        catch (Exception anException) when (anException is ArgumentException or NotSupportedException or IOException)
+        {
+            myToastManager.Warning("Invalid Project Folder", "Select a project folder that is not a filesystem root.");
+            return;
+        }
+
+        if (NavigateToProject(aProject))
+        {
+            AddAndSaveRecentProject(theExistingPath);
+            myToastManager.Success("Project Opened", "Project opened successfully.");
+        }
     }
 
     [RelayCommand]
     public void OpenRecentProject(TestProjectModel project)
     {
-        AddAndSaveRecentProject(project.ProjectPath);
-        NavigateToProject(project);
+        if (NavigateToProject(project))
+        {
+            AddAndSaveRecentProject(project.ProjectPath);
+        }
     }
 
     partial void OnSelectedRecentProjectChanged(TestProjectModel? value)
@@ -84,15 +100,21 @@ public partial class WelcomeToSSTMViewModel : ViewModelBase
         SelectedRecentProject = null;
     }
 
-    private void NavigateToProject(TestProjectModel project)
+    private bool NavigateToProject(TestProjectModel project)
     {
         if (!project.Validate())
         {
-            return;
+            myToastManager.Warning("Invalid Project Folder", "The project folder details are invalid.");
+            return false;
         }
 
-        myProjectDetailsViewModel.LoadTests(project);
+        if (!myProjectDetailsViewModel.LoadTests(project))
+        {
+            return false;
+        }
+
         myViewNavigation.Navigate(this, myProjectDetailsViewModel);
+        return true;
     }
 
     private void LoadRecentProjectsFromSettings()
@@ -105,7 +127,14 @@ public partial class WelcomeToSSTMViewModel : ViewModelBase
         {
             if (!string.IsNullOrWhiteSpace(entry) && Directory.Exists(entry))
             {
-                RecentProjects.Add(TestProjectModel.FromFullPath(entry));
+                try
+                {
+                    RecentProjects.Add(TestProjectModel.FromFullPath(entry));
+                }
+                catch (Exception anException) when (anException is ArgumentException or NotSupportedException or IOException)
+                {
+                    myToastManager.Warning("Recent Project Skipped", "A saved recent-project path is invalid and was skipped.");
+                }
             }
         }
     }

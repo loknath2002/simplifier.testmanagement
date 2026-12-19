@@ -73,17 +73,29 @@ public partial class ProjectDetailsViewModel : ViewModelBase
     #endregion
 #region Members
 
-    public void LoadTests(TestProjectModel project)
+    public bool LoadTests(TestProjectModel project)
     {
+        List<TestCaseModel> aLoadedTests;
+        try
+        {
+            aLoadedTests = myStorageService.Load(project.ProjectPath).ToList();
+        }
+        catch (Exception anException) when (anException is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException or NotSupportedException)
+        {
+            myToastManager.Error("Project Load Failed", "Could not access the project folder. Check the path and permissions.");
+            return false;
+        }
+
         mySharedContext.OriginalTestCases.Clear();
         Tests.Clear();
         CurrentProject = project;
-        foreach (TestCaseModel aModel in myStorageService.Load(project.ProjectPath))
+        foreach (TestCaseModel aModel in aLoadedTests)
         {
             AddToVisibleAndInvisibleLists(aModel);
         }
 
         BuildIndexableIndex();
+        return true;
     }
 
     [RelayCommand]
@@ -144,17 +156,29 @@ public partial class ProjectDetailsViewModel : ViewModelBase
             return;
         }
 
+        TestCaseModel aTestCaseToDelete = SelectedTestCase;
         bool result = await myPlatformServices.ShowYesNoDialog("Delete Test Case", "Are you sure you want to delete this test case?", NotificationType.Warning).ConfigureAwait(true);
         if (!result)
         {
             return;
         }
 
-        myStorageService.Delete(SelectedTestCase.StoragePath());
+        try
+        {
+            myStorageService.Delete(aTestCaseToDelete.StoragePath());
+        }
+        catch (Exception anException) when (anException is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException or NotSupportedException)
+        {
+            myToastManager.Error("Delete Failed", "Could not delete the test case. Check that the file is accessible.");
+            return;
+        }
 
-        Tests.Remove(SelectedTestCase);
-        mySharedContext.OriginalTestCases.Remove(SelectedTestCase.UniqueId);
-        SelectedTestCase = null;
+        Tests.Remove(aTestCaseToDelete);
+        mySharedContext.OriginalTestCases.Remove(aTestCaseToDelete.UniqueId);
+        if (SelectedTestCase == aTestCaseToDelete)
+        {
+            SelectedTestCase = null;
+        }
         myToastManager.Success("Deleted", "Test case deleted successfully.");
     }
 
@@ -232,7 +256,12 @@ public partial class ProjectDetailsViewModel : ViewModelBase
         }
 
         aModel.TestRuns.Add(aRun);
-        StoreTestCase(aModel);
+        if (StoreTestCase(aModel))
+        {
+            myToastManager.Error("Save Failed", "Could not save the test run. Check the project folder and permissions.");
+            return;
+        }
+
         myToastManager.Success("Saved", "Test run saved successfully.");
         OnSelectedRunTestCaseChanged(SelectedRunTestCase);
     }
@@ -280,16 +309,29 @@ public partial class ProjectDetailsViewModel : ViewModelBase
     private bool StoreTestCase(TestCaseModel aSelectedTestRef)
     {
         using var aTrace = new LogScope(myLogDetail);
-        ITestCaseRenderer renderer = myRendererFactory.Create(aSelectedTestRef);
-        TestCaseTarget target = renderer.Write(aSelectedTestRef);
         if (!mySharedContext.OriginalTestCases.ContainsKey(aSelectedTestRef.UniqueId))
         {
             aTrace.Error($"Original test case not found: {aSelectedTestRef.UniqueId}");
             return true;
         }
 
-        myStorageService.Save(mySharedContext.OriginalTestCases[aSelectedTestRef.UniqueId], aSelectedTestRef, target.Content);
-        return false;
+        try
+        {
+            ITestCaseRenderer renderer = myRendererFactory.Create(aSelectedTestRef);
+            TestCaseTarget target = renderer.Write(aSelectedTestRef);
+            if (!myStorageService.Save(mySharedContext.OriginalTestCases[aSelectedTestRef.UniqueId], aSelectedTestRef, target.Content))
+            {
+                aTrace.Error($"Storage service reported a save failure for test case {aSelectedTestRef.Id}.");
+                return true;
+            }
+
+            return false;
+        }
+        catch (Exception anException) when (anException is IOException or UnauthorizedAccessException or System.Security.SecurityException or ArgumentException or NotSupportedException)
+        {
+            aTrace.Error($"Could not save test case {aSelectedTestRef.Id}: {anException.Message}");
+            return true;
+        }
     }
 
     #endregion

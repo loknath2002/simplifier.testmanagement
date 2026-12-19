@@ -61,7 +61,7 @@ public class PlatformServices : IPlatformServices
             .Dismiss()
             .ByClickingBackground()
             .OfType(theType)
-            .WithActionButton("Yes", _ => tcs.TrySetResult(true))
+            .WithActionButton("Yes", _ => tcs.TrySetResult(true), true)
             .WithActionButton("No", _ => tcs.TrySetResult(false), true)
             .TryShow();
         

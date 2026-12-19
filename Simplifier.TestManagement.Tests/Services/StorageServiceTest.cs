@@ -2,6 +2,7 @@
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using Moq;
 using Simplifier.TestManagement.Models;
 using Simplifier.TestManagement.Services;
 
@@ -13,6 +14,7 @@ public class StorageServiceTest
     private string _tempDir;
     private ITestCaseRendererFactory _factory;
     private StorageServiceImpl _service;
+    private Mock<IToastMessenger> _toastMessenger;
 
     [SetUp]
     public void SetUp()
@@ -20,7 +22,8 @@ public class StorageServiceTest
         _tempDir = Path.Combine(Path.GetTempPath(), Guid.NewGuid().ToString());
         Directory.CreateDirectory(_tempDir);
         _factory = new TestCaseRendererFactory();
-        _service = new StorageServiceImpl(_factory);
+        _toastMessenger = new Mock<IToastMessenger>();
+        _service = new StorageServiceImpl(_factory, _toastMessenger.Object);
     }
 
     [TearDown]
@@ -90,12 +93,16 @@ Dataset
 > SchemaVersion: SSTM1";
         
         File.WriteAllText(aFilePath, aContent);
+        File.WriteAllText(Path.Combine(_tempDir, "corrupt.md"), "not a supported test case");
         
         var aResults = _service.Load(_tempDir).ToList();
         
         Assert.That(aResults.Count, Is.EqualTo(1));
         Assert.That(aResults[0].Id, Is.EqualTo(1));
         Assert.That(aResults[0].Name, Is.EqualTo("Test Case"));
+        _toastMessenger.Verify(
+            messenger => messenger.Warning("Test Case Skipped", It.Is<string>(message => message.Contains("corrupt.md"))),
+            Times.Once);
     }
 
     [Test]
